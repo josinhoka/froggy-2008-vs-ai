@@ -1,13 +1,29 @@
 package frogger.modelo;
 
-/** Sucesos que el juego comunica al exterior, por ejemplo para reproducir sonidos. */
-public enum Evento {
-    SALTO,
-    VIDA_PERDIDA,
-    QUEDA_POCO_TIEMPO,
-    CRUCE_COMPLETADO,
-    NIVEL_SUPERADO,
-    FIN_PARTIDA,
-    PAUSA,
-    REANUDACION
+/**
+ * Sucesos que el juego comunica al exterior. Las coordenadas son el centro de la
+ * rana en el tablero, para que la vista sepa dónde situar sus efectos.
+ */
+public sealed interface Evento {
+    /** Motivo por el que se pierde una vida. */
+    enum Causa { ATROPELLO, TIEMPO }
+
+    /** @param puntos los ganados al avanzar, o 0 si la fila no era nueva */
+    record Salto(int puntos, double x, double y) implements Evento { }
+
+    record CruceCompletado(int puntos, double x, double y) implements Evento { }
+
+    record NivelSuperado(int numero, int puntos, double x, double y) implements Evento { }
+
+    record VidaPerdida(Causa causa, double x, double y) implements Evento { }
+
+    record QuedaPocoTiempo() implements Evento { }
+
+    record PartidaIniciada() implements Evento { }
+
+    record FinPartida() implements Evento { }
+
+    record Pausa() implements Evento { }
+
+    record Reanudacion() implements Evento { }
 }

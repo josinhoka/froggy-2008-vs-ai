@@ -13,7 +13,6 @@ public final class Tablero {
     public static final int FILA_SALIDA = FILAS - 1;
 
     public static final int TAMANO_RANA = 40;
-    public static final int ANCHO_COCHE = 69;
 
     private Tablero() {
     }

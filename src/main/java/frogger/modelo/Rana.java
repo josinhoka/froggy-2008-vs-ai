@@ -60,9 +60,21 @@ public final class Rana {
                 + (Tablero.ALTO_FILA - Tablero.TAMANO_RANA) / 2.0;
     }
 
+    public double centroX() {
+        return x() + Tablero.TAMANO_RANA / 2.0;
+    }
+
+    public double centroY() {
+        return y() + Tablero.TAMANO_RANA / 2.0;
+    }
+
+    /** Avance del salto en curso, de 0 a 1; vale 1 cuando la rana está quieta. */
+    public double avanceDelSalto() {
+        return 1 - tiempoDeSalto / DURACION_SALTO;
+    }
+
     private double interpolar(int desde, int hasta) {
-        double avance = 1 - tiempoDeSalto / DURACION_SALTO;
-        return desde + (hasta - desde) * avance;
+        return desde + (hasta - desde) * avanceDelSalto();
     }
 
     public int columna() {

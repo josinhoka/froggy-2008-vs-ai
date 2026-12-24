@@ -2,16 +2,15 @@ package frogger.vista;
 
 import frogger.modelo.Carril;
 import frogger.modelo.Coche;
+import frogger.modelo.Evento;
 import frogger.modelo.Fase;
 import frogger.modelo.Juego;
-import frogger.modelo.Nivel;
 import frogger.modelo.Rana;
 import frogger.modelo.Tablero;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
 /** Dibuja el estado del juego sin modificarlo. */
@@ -21,6 +20,7 @@ public final class Renderizador {
     public static final int ANCHO = Tablero.ANCHO;
     public static final int ALTO = ALTO_MARCADOR + Tablero.ALTO + ALTO_PIE;
 
+    private static final int DISTANCIA_DE_FRENADO = 170;
     private static final int MARGEN = 18;
     private static final Color PANEL = new Color(0x15, 0x1B, 0x23);
     private static final Color TEXTO = new Color(0xF2, 0xF5, 0xF7);
@@ -36,8 +36,9 @@ public final class Renderizador {
     private static final Font TITULO = new Font(Font.SANS_SERIF, Font.BOLD, 64);
 
     private final Sprites sprites;
-    private Nivel nivelDelFondo;
-    private BufferedImage fondo;
+    private final Escenario escenario = new Escenario();
+    private final Particulas particulas = new Particulas();
+    private double reloj;
 
     public Renderizador(Sprites sprites) {
         this.sprites = sprites;
@@ -64,43 +65,48 @@ public final class Renderizador {
         }
     }
 
-    private void dibujarTablero(Graphics2D g, Juego juego) {
-        if (nivelDelFondo != juego.nivel()) {
-            nivelDelFondo = juego.nivel();
-            fondo = Escenario.componer(nivelDelFondo, sprites.carretera());
-        }
-        g.drawImage(fondo, 0, 0, null);
+    /** Avanza las animaciones, que no afectan a las reglas del juego. */
+    public void actualizar(double segundos) {
+        reloj += segundos;
+        particulas.actualizar(segundos);
+    }
 
+    public void alOcurrir(Evento evento) {
+        particulas.alOcurrir(evento);
+    }
+
+    private void dibujarTablero(Graphics2D g, Juego juego) {
+        g.translate(particulas.sacudidaX(), particulas.sacudidaY());
+        escenario.dibujar(g, juego.nivel(), reloj);
+
+        Rana rana = juego.rana();
         // Aplastada queda bajo las ruedas; viva se dibuja por encima
         boolean aplastada = juego.fase() == Fase.VIDA_PERDIDA || juego.fase() == Fase.FIN;
         if (aplastada) {
-            dibujarEn(g, sprites.ranaAplastada(), juego.rana().x(), juego.rana().y());
+            DibujoRana.aplastada(g, rana.centroX(), rana.centroY());
         }
         for (Carril carril : juego.nivel().carriles()) {
-            dibujarCoches(g, carril);
+            for (Coche coche : carril.coches()) {
+                boolean frena = juego.fase() == Fase.JUGANDO && tieneDelante(carril, coche, rana);
+                DibujoVehiculos.dibujar(g, coche, carril, frena);
+            }
         }
         if (!aplastada && juego.fase() != Fase.INICIO) {
-            dibujarRana(g, juego.rana());
+            DibujoRana.viva(g, rana.centroX(), rana.centroY(), rana.orientacion().ordinal(),
+                    rana.avanceDelSalto(), reloj);
         }
+        particulas.dibujar(g);
     }
 
-    private void dibujarCoches(Graphics2D g, Carril carril) {
-        BufferedImage sprite = carril.haciaLaDerecha() ? sprites.cocheDerecha() : sprites.cocheIzquierda();
-        double y = carril.fila() * Tablero.ALTO_FILA + (Tablero.ALTO_FILA - sprite.getHeight()) / 2.0;
-        for (Coche coche : carril.coches()) {
-            dibujarEn(g, sprite, coche.x(), y);
+    /** Las luces de freno se encienden al ver a la rana cerca, aunque el coche no llegue a frenar. */
+    private static boolean tieneDelante(Carril carril, Coche coche, Rana rana) {
+        if (rana.fila() != carril.fila()) {
+            return false;
         }
-    }
-
-    private void dibujarRana(Graphics2D g, Rana rana) {
-        AffineTransform giro = AffineTransform.getTranslateInstance(rana.x(), rana.y());
-        double centro = Tablero.TAMANO_RANA / 2.0;
-        giro.quadrantRotate(rana.orientacion().ordinal(), centro, centro);
-        g.drawImage(sprites.rana(), giro, null);
-    }
-
-    private static void dibujarEn(Graphics2D g, BufferedImage sprite, double x, double y) {
-        g.drawImage(sprite, AffineTransform.getTranslateInstance(x, y), null);
+        double distancia = carril.haciaLaDerecha()
+                ? rana.centroX() - (coche.x() + coche.tipo().largo())
+                : coche.x() - rana.centroX();
+        return distancia > 0 && distancia < DISTANCIA_DE_FRENADO;
     }
 
     // Marcador y pie
@@ -125,7 +131,7 @@ public final class Renderizador {
         g.fillRect(0, y, ANCHO, ALTO_PIE);
 
         for (int i = 0; i < juego.vidas(); i++) {
-            g.drawImage(sprites.rana(), MARGEN + i * 28, y + 10, 24, 24, null);
+            DibujoRana.icono(g, MARGEN + 12 + i * 28, y + 22, 24);
         }
 
         int xBarra = 130;
@@ -147,7 +153,7 @@ public final class Renderizador {
 
     private void dibujarInicio(Graphics2D g) {
         velo(g);
-        g.drawImage(sprites.rana(), ANCHO / 2 - 50, 110, 100, 100, null);
+        DibujoRana.icono(g, ANCHO / 2.0, 160, 100);
         centrado(g, TITULO, VERDE, "FROGGY", 280);
         centrado(g, DESTACADO, AMARILLO, "Pulsa ENTER para jugar", 340);
         centrado(g, NORMAL, TEXTO, "Cruza la carretera " + Juego.CRUCES_POR_NIVEL + " veces para subir de nivel", 390);

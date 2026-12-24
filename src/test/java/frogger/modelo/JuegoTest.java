@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -66,7 +65,7 @@ class JuegoTest {
         avanzar(juego.nivel().segundos() + 0.1);
         assertEquals(Fase.VIDA_PERDIDA, juego.fase());
         assertEquals(Juego.VIDAS_INICIALES - 1, juego.vidas());
-        assertEquals(1, Collections.frequency(eventos, Evento.QUEDA_POCO_TIEMPO));
+        assertEquals(1, veces(Evento.QuedaPocoTiempo.class));
     }
 
     @Test
@@ -85,7 +84,7 @@ class JuegoTest {
         avanzar(0.5);
         assertEquals(Fase.VIDA_PERDIDA, juego.fase());
         assertEquals(Juego.VIDAS_INICIALES - 1, juego.vidas());
-        assertEquals(1, Collections.frequency(eventos, Evento.VIDA_PERDIDA));
+        assertEquals(1, veces(Evento.VidaPerdida.class));
     }
 
     @Test
@@ -93,7 +92,7 @@ class JuegoTest {
         juego.empezar();
         avanzar(3 * (juego.nivel().segundos() + Juego.PAUSA_VIDA_PERDIDA + 0.1));
         assertEquals(Fase.FIN, juego.fase());
-        assertEquals(1, Collections.frequency(eventos, Evento.FIN_PARTIDA));
+        assertEquals(1, veces(Evento.FinPartida.class));
         juego.empezar();
         assertEquals(Fase.JUGANDO, juego.fase());
         assertEquals(Juego.VIDAS_INICIALES, juego.vidas());
@@ -115,8 +114,8 @@ class JuegoTest {
         cruzar(tranquilo);
         assertEquals(Fase.NIVEL_SUPERADO, tranquilo.fase());
         assertEquals(3 * puntosPorCruce + Juego.PUNTOS_POR_NIVEL, tranquilo.puntos());
-        assertEquals(2, Collections.frequency(eventos, Evento.CRUCE_COMPLETADO));
-        assertEquals(1, Collections.frequency(eventos, Evento.NIVEL_SUPERADO));
+        assertEquals(3, veces(Evento.CruceCompletado.class));
+        assertEquals(1, veces(Evento.NivelSuperado.class));
 
         avanzar(tranquilo, Juego.PAUSA_NIVEL_SUPERADO + 0.1);
         assertEquals(Fase.JUGANDO, tranquilo.fase());
@@ -148,6 +147,10 @@ class JuegoTest {
             juego.mover(Direccion.ARRIBA);
             avanzar(juego, 0.105);
         }
+    }
+
+    private long veces(Class<? extends Evento> tipo) {
+        return eventos.stream().filter(tipo::isInstance).count();
     }
 
     private void avanzar(double segundos) {

@@ -19,6 +19,9 @@ public record Nivel(int numero, List<Carril> carriles, int segundos) {
         "CCCCCCCC",
     };
     private static final double[] VELOCIDADES = {-95, 120, -75, 140, -110, 155, -85, 130};
+    private static final TipoVehiculo[] LIGEROS = {
+        TipoVehiculo.DEPORTIVO, TipoVehiculo.BERLINA, TipoVehiculo.TAXI,
+    };
     private static final double AUMENTO_POR_NIVEL = 0.10;
     private static final double AUMENTO_MAXIMO = 2.0;
 
@@ -37,13 +40,33 @@ public record Nivel(int numero, List<Carril> carriles, int segundos) {
         for (int i = 0; i < trazado.length(); i++) {
             if (trazado.charAt(i) == 'C') {
                 int orden = carriles.size();
-                // A partir del nivel 3, la mitad de los carriles llevan tres coches
-                int coches = numero >= 3 && orden % 2 == 0 ? 3 : 2;
                 double velocidad = VELOCIDADES[orden] * factor;
-                carriles.add(new Carril(i + 1, velocidad, coches, azar.nextDouble()));
+                carriles.add(new Carril(i + 1, velocidad, trafico(numero, orden, azar)));
             }
         }
         return new Nivel(numero, carriles, Math.max(20, 31 - numero));
+    }
+
+    private static List<Coche> trafico(int numero, int orden, RandomGenerator azar) {
+        boolean conCamiones = orden % 4 == 2;
+        int cantidad;
+        if (numero == 1) {
+            cantidad = 2;
+        } else if (numero >= 3 && orden % 2 == 0 && !conCamiones) {
+            cantidad = 4;
+        } else {
+            cantidad = 3;
+        }
+        double separacion = Carril.RECORRIDO / cantidad;
+        double fase = azar.nextDouble(separacion);
+        List<Coche> coches = new ArrayList<>();
+        for (int i = 0; i < cantidad; i++) {
+            TipoVehiculo tipo = conCamiones && i % 2 == 0
+                    ? TipoVehiculo.CAMION
+                    : LIGEROS[azar.nextInt(LIGEROS.length)];
+            coches.add(new Coche(fase + i * separacion, tipo, azar.nextInt(100)));
+        }
+        return coches;
     }
 
     public void actualizar(double segundos) {

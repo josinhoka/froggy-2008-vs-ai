@@ -3,9 +3,11 @@ package frogger;
 import frogger.datos.RecordEnDisco;
 import frogger.entrada.Teclado;
 import frogger.modelo.Evento;
+import frogger.modelo.Fase;
 import frogger.modelo.Juego;
 import frogger.modelo.Nivel;
 import frogger.sonido.Sonidos;
+import frogger.vista.DibujoRana;
 import frogger.vista.PanelJuego;
 import frogger.vista.Renderizador;
 import frogger.vista.Sprites;
@@ -23,6 +25,7 @@ final class Aplicacion {
 
     private final RecordEnDisco record;
     private final Sonidos sonidos = new Sonidos();
+    private final Renderizador renderizador = new Renderizador(Sprites.cargar());
     private final Juego juego;
 
     Aplicacion(RecordEnDisco record) {
@@ -33,19 +36,19 @@ final class Aplicacion {
 
     private void alOcurrir(Evento evento) {
         sonidos.alOcurrir(evento);
-        if (evento == Evento.FIN_PARTIDA) {
+        renderizador.alOcurrir(evento);
+        if (evento instanceof Evento.FinPartida) {
             record.guardar(juego.record());
         }
     }
 
     JFrame mostrar() {
-        Sprites sprites = Sprites.cargar();
-        PanelJuego panel = new PanelJuego(juego, new Renderizador(sprites), escalaInicial());
+        PanelJuego panel = new PanelJuego(juego, renderizador, escalaInicial());
         Teclado teclado = new Teclado(juego, sonidos::alternarSilencio);
         panel.addKeyListener(teclado);
 
         JFrame ventana = new JFrame("Froggy");
-        ventana.setIconImage(sprites.rana());
+        ventana.setIconImage(DibujoRana.icono(64));
         ventana.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         ventana.setContentPane(panel);
         ventana.pack();
@@ -69,8 +72,15 @@ final class Aplicacion {
 
         ventana.setVisible(true);
         panel.requestFocusInWindow();
-        new BucleJuego(juego::actualizar, panel::repaint).arrancar();
+        new BucleJuego(this::avanzar, panel::repaint).arrancar();
         return ventana;
+    }
+
+    private void avanzar(double segundos) {
+        juego.actualizar(segundos);
+        if (juego.fase() != Fase.PAUSA) {
+            renderizador.actualizar(segundos);
+        }
     }
 
     /** Amplía la ventana si la pantalla lo permite y la reduce si no cabe. */

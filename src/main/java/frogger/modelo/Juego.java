@@ -59,6 +59,7 @@ public final class Juego {
         nuevoRecord = false;
         prepararNivel(1);
         fase = Fase.JUGANDO;
+        oyente.accept(new Evento.PartidaIniciada());
     }
 
     public void mover(Direccion direccion) {
@@ -76,14 +77,14 @@ public final class Juego {
     public void pausar() {
         if (fase == Fase.JUGANDO) {
             fase = Fase.PAUSA;
-            oyente.accept(Evento.PAUSA);
+            oyente.accept(new Evento.Pausa());
         }
     }
 
     public void reanudar() {
         if (fase == Fase.PAUSA) {
             fase = Fase.JUGANDO;
-            oyente.accept(Evento.REANUDACION);
+            oyente.accept(new Evento.Reanudacion());
         }
     }
 
@@ -140,11 +141,13 @@ public final class Juego {
         double antes = tiempoRestante;
         tiempoRestante = Math.max(0, tiempoRestante - segundos);
         if (antes > SEGUNDOS_DE_AVISO && tiempoRestante <= SEGUNDOS_DE_AVISO) {
-            oyente.accept(Evento.QUEDA_POCO_TIEMPO);
+            oyente.accept(new Evento.QuedaPocoTiempo());
         }
 
-        if (rana.chocaEn(nivel) || tiempoRestante == 0) {
-            perderVida();
+        if (rana.chocaEn(nivel)) {
+            perderVida(Evento.Causa.ATROPELLO);
+        } else if (tiempoRestante == 0) {
+            perderVida(Evento.Causa.TIEMPO);
         }
     }
 
@@ -152,33 +155,39 @@ public final class Juego {
         if (!rana.saltar(direccion)) {
             return;
         }
-        oyente.accept(Evento.SALTO);
+        int ganados = 0;
         if (rana.fila() < filaMasAvanzada) {
             filaMasAvanzada = rana.fila();
-            sumar(PUNTOS_POR_FILA);
+            ganados = PUNTOS_POR_FILA;
+            sumar(ganados);
         }
+        oyente.accept(new Evento.Salto(ganados, rana.centroX(), rana.centroY()));
     }
 
     private void completarCruce() {
         cruces++;
-        sumar(PUNTOS_POR_CRUCE + PUNTOS_POR_SEGUNDO * (int) tiempoRestante);
+        double x = rana.centroX();
+        double y = rana.centroY();
+        int ganados = PUNTOS_POR_CRUCE + PUNTOS_POR_SEGUNDO * (int) tiempoRestante;
+        sumar(ganados);
+        oyente.accept(new Evento.CruceCompletado(ganados, x, y));
         if (cruces == CRUCES_POR_NIVEL) {
-            sumar(PUNTOS_POR_NIVEL * nivel.numero());
+            int premio = PUNTOS_POR_NIVEL * nivel.numero();
+            sumar(premio);
             fase = Fase.NIVEL_SUPERADO;
             esperaDeFase = PAUSA_NIVEL_SUPERADO;
-            oyente.accept(Evento.NIVEL_SUPERADO);
+            oyente.accept(new Evento.NivelSuperado(nivel.numero(), premio, x, y));
         } else {
             prepararCruce();
-            oyente.accept(Evento.CRUCE_COMPLETADO);
         }
     }
 
-    private void perderVida() {
+    private void perderVida(Evento.Causa causa) {
         vidas--;
         saltoPendiente = null;
         fase = Fase.VIDA_PERDIDA;
         esperaDeFase = PAUSA_VIDA_PERDIDA;
-        oyente.accept(Evento.VIDA_PERDIDA);
+        oyente.accept(new Evento.VidaPerdida(causa, rana.centroX(), rana.centroY()));
     }
 
     private void seguirTrasPerderVida() {
@@ -187,7 +196,7 @@ public final class Juego {
             fase = Fase.JUGANDO;
         } else {
             fase = Fase.FIN;
-            oyente.accept(Evento.FIN_PARTIDA);
+            oyente.accept(new Evento.FinPartida());
         }
     }
 

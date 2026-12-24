@@ -73,24 +73,25 @@ public final class Sonidos {
 
     private void atender(Evento evento) {
         switch (evento) {
-            case SALTO -> reproducir(Efecto.SALTAR);
-            case QUEDA_POCO_TIEMPO -> reproducir(Efecto.LIMITE);
-            case CRUCE_COMPLETADO -> detener(Efecto.LIMITE);
-            case NIVEL_SUPERADO -> {
+            case Evento.Salto e -> reproducir(Efecto.SALTAR);
+            case Evento.QuedaPocoTiempo e -> reproducir(Efecto.LIMITE);
+            case Evento.CruceCompletado e -> detener(Efecto.LIMITE);
+            case Evento.NivelSuperado e -> {
                 detener(Efecto.LIMITE);
                 reproducir(Efecto.GANAR);
             }
-            case VIDA_PERDIDA -> {
+            case Evento.VidaPerdida e -> {
                 detener(Efecto.LIMITE);
                 reproducir(Efecto.APLASTADA);
             }
-            case FIN_PARTIDA -> reproducir(Efecto.PERDER);
-            case PAUSA -> {
+            case Evento.PartidaIniciada e -> { }
+            case Evento.FinPartida e -> reproducir(Efecto.PERDER);
+            case Evento.Pausa e -> {
                 Clip limite = clips.get(Efecto.LIMITE);
                 avisoEnPausa = limite != null && limite.isRunning();
                 detener(Efecto.LIMITE);
             }
-            case REANUDACION -> {
+            case Evento.Reanudacion e -> {
                 if (avisoEnPausa && !silenciado) {
                     clips.get(Efecto.LIMITE).start();
                 }

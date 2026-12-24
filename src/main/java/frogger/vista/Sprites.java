@@ -6,23 +6,13 @@ import java.io.UncheckedIOException;
 import java.net.URL;
 import javax.imageio.ImageIO;
 
-/** Las imágenes originales de 2008, cargadas una sola vez. */
+/** Los carteles originales de 2008, cargadas una sola vez. */
 public record Sprites(
-        BufferedImage carretera,
-        BufferedImage rana,
-        BufferedImage ranaAplastada,
-        BufferedImage cocheDerecha,
-        BufferedImage cocheIzquierda,
         BufferedImage ganar,
         BufferedImage gameOver) {
 
     public static Sprites cargar() {
         return new Sprites(
-                leer("carretera.gif"),
-                leer("rana.gif"),
-                leer("perder.png"),
-                leer("cocheDerecha.gif"),
-                leer("cocheIzquierda.gif"),
                 leer("ganar.gif"),
                 leer("game_over.gif"));
     }

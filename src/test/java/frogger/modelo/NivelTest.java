@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,9 +33,9 @@ class NivelTest {
 
     @Test
     void losCochesReaparecenPorElOtroLado() {
-        Carril carril = new Carril(1, 100, 1, 0);
+        Carril carril = new Carril(1, 100, List.of(new Coche(30, TipoVehiculo.TAXI, 0)));
         double inicial = carril.coches().getFirst().x();
-        double vuelta = (Tablero.ANCHO + Tablero.ANCHO_COCHE) / 100.0;
+        double vuelta = Carril.RECORRIDO / 100.0;
         carril.actualizar(vuelta * 1.5);
         carril.actualizar(vuelta * 0.5 + 0.1);
         assertEquals(inicial + 10, carril.coches().getFirst().x(), 1e-6);
