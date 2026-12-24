@@ -1,0 +1,32 @@
+# Java: compilados y salida de build
+*.class
+out/
+bin/
+build/
+target/
+*.log
+hs_err_pid*
+
+# IDEs
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# Claude Code
+.claude/
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Temporales
+*.tmp
+*.bak
+*.swp
+*~
