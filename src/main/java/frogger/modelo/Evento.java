@@ -11,6 +11,11 @@ public sealed interface Evento {
     /** @param puntos los ganados al avanzar, o 0 si la fila no era nueva */
     record Salto(int puntos, double x, double y) implements Evento { }
 
+    /** @param racha filas nuevas avanzadas sin detenerse */
+    record Combo(int racha, int puntos, double x, double y) implements Evento { }
+
+    record TiempoExtra(int segundos, int puntos, double x, double y) implements Evento { }
+
     record CruceCompletado(int puntos, double x, double y) implements Evento { }
 
     record NivelSuperado(int numero, int puntos, double x, double y) implements Evento { }
@@ -22,6 +27,9 @@ public sealed interface Evento {
     record PartidaIniciada() implements Evento { }
 
     record FinPartida() implements Evento { }
+
+    /** El jugador sale al inicio desde la pausa. */
+    record PartidaAbandonada() implements Evento { }
 
     record Pausa() implements Evento { }
 

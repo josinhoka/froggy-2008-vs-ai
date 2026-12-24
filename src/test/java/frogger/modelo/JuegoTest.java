@@ -1,7 +1,6 @@
 package frogger.modelo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -13,7 +12,7 @@ class JuegoTest {
     private static final double PASO = 1.0 / 120;
 
     private final List<Evento> eventos = new ArrayList<>();
-    private final Juego juego = new Juego(0, n -> Nivel.crear(n, new Random(7)), eventos::add);
+    private final Juego juego = new Juego(0, n -> Nivel.crear(n, new Random(7)), new Random(7), eventos::add);
 
     @Test
     void noSeMueveHastaQueEmpiezaLaPartida() {
@@ -101,13 +100,14 @@ class JuegoTest {
 
     @Test
     void tresCrucesPuntuanYSubenDeNivel() {
-        Juego tranquilo = new Juego(0, JuegoTest::sinTrafico, eventos::add);
+        Juego tranquilo = new Juego(0, JuegoTest::sinTrafico, new Random(1), eventos::add);
         tranquilo.empezar();
         cruzar(tranquilo);
         assertEquals(1, tranquilo.cruces());
         assertEquals(Tablero.FILA_SALIDA, tranquilo.rana().fila());
-        // 9 filas a 10 puntos, 100 del cruce y 5 por cada uno de los 29 segundos enteros restantes
-        int puntosPorCruce = 90 + 100 + 29 * 5;
+        // 9 filas a 10 puntos, combos de x3 a x9, 100 del cruce y 5 por cada segundo entero restante
+        int combos = 5 * (2 + 3 + 4 + 5 + 6 + 7 + 8);
+        int puntosPorCruce = 90 + combos + 100 + 29 * 5;
         assertEquals(puntosPorCruce, tranquilo.puntos());
 
         cruzar(tranquilo);
@@ -124,18 +124,53 @@ class JuegoTest {
     }
 
     @Test
-    void soloHayNuevoRecordAlSuperarElAnterior() {
-        Juego conRecord = new Juego(15, JuegoTest::sinTrafico, e -> { });
+    void elRecordSoloSubeAlSuperarElAnterior() {
+        Juego conRecord = new Juego(15, JuegoTest::sinTrafico, new Random(1), e -> { });
         conRecord.empezar();
         conRecord.mover(Direccion.ARRIBA);
-        assertFalse(conRecord.esNuevoRecord());
         assertEquals(15, conRecord.record());
         conRecord.mover(Direccion.ARRIBA);
         for (int i = 0; i < 15; i++) {
             conRecord.actualizar(PASO);
         }
-        assertTrue(conRecord.esNuevoRecord());
         assertEquals(20, conRecord.record());
+    }
+
+    @Test
+    void detenerseRompeElCombo() {
+        Juego tranquilo = new Juego(0, JuegoTest::sinTrafico, new Random(1), eventos::add);
+        tranquilo.empezar();
+        for (int i = 0; i < 6; i++) {
+            tranquilo.mover(Direccion.ARRIBA);
+            avanzar(tranquilo, i % 2 == 1 ? Juego.RITMO_DE_COMBO + 0.1 : 0.105);
+        }
+        assertEquals(0, veces(Evento.Combo.class));
+        assertEquals(0, tranquilo.estadisticas().mejorCombo());
+        assertEquals(6, tranquilo.estadisticas().saltos());
+    }
+
+    @Test
+    void elRelojDaTiempoExtraUnaSolaVez() {
+        for (int semilla = 0; semilla < 50; semilla++) {
+            eventos.clear();
+            Juego tranquilo = new Juego(0, JuegoTest::sinTrafico, new Random(semilla), eventos::add);
+            tranquilo.empezar();
+            Casilla reloj = tranquilo.relojExtra().orElseThrow();
+            while (tranquilo.rana().columna() != reloj.columna()) {
+                tranquilo.mover(reloj.columna() < tranquilo.rana().columna()
+                        ? Direccion.IZQUIERDA : Direccion.DERECHA);
+                avanzar(tranquilo, 0.105);
+            }
+            while (tranquilo.rana().fila() != reloj.fila() + 1) {
+                tranquilo.mover(Direccion.ARRIBA);
+                avanzar(tranquilo, 0.105);
+            }
+            double antes = tranquilo.tiempoRestante();
+            tranquilo.mover(Direccion.ARRIBA);
+            assertEquals(antes + Juego.SEGUNDOS_POR_RELOJ, tranquilo.tiempoRestante(), 1e-9);
+            assertTrue(tranquilo.relojExtra().isEmpty());
+            assertEquals(1, veces(Evento.TiempoExtra.class));
+        }
     }
 
     private static Nivel sinTrafico(int numero) {

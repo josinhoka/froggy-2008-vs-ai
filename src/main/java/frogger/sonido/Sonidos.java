@@ -85,6 +85,9 @@ public final class Sonidos {
                 reproducir(Efecto.APLASTADA);
             }
             case Evento.PartidaIniciada e -> { }
+            case Evento.Combo e -> { }
+            case Evento.PartidaAbandonada e -> { }
+            case Evento.TiempoExtra e -> detener(Efecto.LIMITE);
             case Evento.FinPartida e -> reproducir(Efecto.PERDER);
             case Evento.Pausa e -> {
                 Clip limite = clips.get(Efecto.LIMITE);

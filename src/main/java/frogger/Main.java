@@ -1,6 +1,6 @@
 package frogger;
 
-import frogger.datos.RecordEnDisco;
+import frogger.datos.TablaRecords;
 import javax.swing.SwingUtilities;
 
 /** Punto de entrada. */
@@ -9,6 +9,6 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new Aplicacion(RecordEnDisco.enCarpetaDeUsuario()).mostrar());
+        SwingUtilities.invokeLater(() -> new Aplicacion(TablaRecords.enCarpetaDeUsuario()).mostrar());
     }
 }

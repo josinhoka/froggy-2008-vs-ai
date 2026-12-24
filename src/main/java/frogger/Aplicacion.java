@@ -1,7 +1,8 @@
 package frogger;
 
-import frogger.datos.RecordEnDisco;
+import frogger.datos.TablaRecords;
 import frogger.entrada.Teclado;
+import frogger.modelo.Estadisticas;
 import frogger.modelo.Evento;
 import frogger.modelo.Fase;
 import frogger.modelo.Juego;
@@ -10,10 +11,10 @@ import frogger.sonido.Sonidos;
 import frogger.vista.DibujoRana;
 import frogger.vista.PanelJuego;
 import frogger.vista.Renderizador;
-import frogger.vista.Sprites;
 import java.awt.GraphicsEnvironment;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.time.LocalDate;
 import java.util.random.RandomGenerator;
 import javax.swing.JFrame;
 import javax.swing.WindowConstants;
@@ -23,23 +24,29 @@ final class Aplicacion {
     /** Espacio que se reserva para la barra de título. */
     private static final int MARGEN_VERTICAL = 60;
 
-    private final RecordEnDisco record;
+    private final TablaRecords tabla;
     private final Sonidos sonidos = new Sonidos();
-    private final Renderizador renderizador = new Renderizador(Sprites.cargar());
+    private final Renderizador renderizador;
     private final Juego juego;
 
-    Aplicacion(RecordEnDisco record) {
-        this.record = record;
+    Aplicacion(TablaRecords tabla) {
+        this.tabla = tabla;
+        this.renderizador = new Renderizador(tabla);
         RandomGenerator azar = RandomGenerator.getDefault();
-        this.juego = new Juego(record.valor(), numero -> Nivel.crear(numero, azar), this::alOcurrir);
+        this.juego = new Juego(tabla.mejor(), numero -> Nivel.crear(numero, azar), azar, this::alOcurrir);
     }
 
     private void alOcurrir(Evento evento) {
         sonidos.alOcurrir(evento);
         renderizador.alOcurrir(evento);
-        if (evento instanceof Evento.FinPartida) {
-            record.guardar(juego.record());
+        if (evento instanceof Evento.FinPartida || evento instanceof Evento.PartidaAbandonada) {
+            registrarPartida();
         }
+    }
+
+    private void registrarPartida() {
+        Estadisticas resumen = juego.estadisticas();
+        tabla.registrar(new TablaRecords.Marca(resumen.puntos(), resumen.nivel(), LocalDate.now()));
     }
 
     JFrame mostrar() {
@@ -63,8 +70,9 @@ final class Aplicacion {
 
             @Override
             public void windowClosing(WindowEvent e) {
-                // Cubre el récord batido en una partida que se deja a medias
-                record.guardar(juego.record());
+                if (juego.enCurso()) {
+                    registrarPartida();
+                }
             }
         };
         ventana.addWindowListener(alCambiarVentana);
