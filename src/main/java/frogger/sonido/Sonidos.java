@@ -1,129 +1,100 @@
 package frogger.sonido;
 
 import frogger.modelo.Evento;
-import java.io.BufferedInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import javax.sound.sampled.AudioInputStream;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
+import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineUnavailableException;
-import javax.sound.sampled.UnsupportedAudioFileException;
+import javax.sound.sampled.SourceDataLine;
 
 /**
- * Traduce los sucesos del juego a los WAV originales. Todo el audio se maneja en un
- * hilo propio para no frenar el dibujo, y si no hay tarjeta de sonido el juego sigue en silencio.
+ * Convierte los sucesos del juego en sonido sintetizado al momento. Un hilo propio
+ * genera las muestras; si no hay tarjeta de sonido, el juego sigue en silencio.
  */
 public final class Sonidos {
-    /** Efectos disponibles. */
-    public enum Efecto {
-        SALTAR("saltar.wav"),
-        APLASTADA("aplastada.wav"),
-        LIMITE("limite.wav"),
-        GANAR("ganar.wav"),
-        PERDER("perder.wav");
+    private static final AudioFormat FORMATO = new AudioFormat(Mezclador.FRECUENCIA, 16, 1, true, false);
+    /** 10 ms por bloque y 60 ms de reserva: respuesta rápida sin cortes. */
+    private static final int BLOQUE = Mezclador.FRECUENCIA / 100 * 2;
+    private static final int RESERVA = BLOQUE * 6;
 
-        private final String fichero;
-
-        Efecto(String fichero) {
-            this.fichero = fichero;
-        }
-
-        public InputStream abrir() {
-            InputStream recurso = Sonidos.class.getResourceAsStream("/frogger/sonidos/" + fichero);
-            if (recurso == null) {
-                throw new IllegalStateException("Falta el sonido " + fichero);
-            }
-            return new BufferedInputStream(recurso);
-        }
-    }
-
-    private final ExecutorService hiloDeAudio = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("audio").daemon().factory());
-
-    // Estos tres campos solo se usan desde hiloDeAudio
-    private final Map<Efecto, Clip> clips = new EnumMap<>(Efecto.class);
-    private boolean avisoEnPausa;
-    private boolean silenciado;
+    /** Órdenes que el hilo de audio aplica al mezclador antes de cada bloque. */
+    private final Queue<Consumer<Mezclador>> ordenes = new ConcurrentLinkedQueue<>();
+    private volatile boolean silenciado;
+    private volatile boolean sinTarjeta;
 
     public Sonidos() {
-        hiloDeAudio.execute(this::cargar);
+        Thread.ofPlatform().name("audio").daemon().start(this::sintetizar);
     }
 
-    private void cargar() {
-        for (Efecto efecto : Efecto.values()) {
-            try (AudioInputStream audio = AudioSystem.getAudioInputStream(efecto.abrir())) {
-                Clip clip = AudioSystem.getClip();
-                clip.open(audio);
-                clips.put(efecto, clip);
-            } catch (IOException | UnsupportedAudioFileException | LineUnavailableException
-                     | IllegalArgumentException e) {
-                System.err.println("Sonido no disponible (" + efecto + "): " + e);
+    private void sintetizar() {
+        try (SourceDataLine linea = AudioSystem.getSourceDataLine(FORMATO)) {
+            linea.open(FORMATO, RESERVA);
+            linea.start();
+            Mezclador mezclador = new Mezclador();
+            byte[] bloque = new byte[BLOQUE];
+            while (true) {
+                for (Consumer<Mezclador> orden = ordenes.poll(); orden != null; orden = ordenes.poll()) {
+                    orden.accept(mezclador);
+                }
+                mezclador.mezclar(bloque);
+                // write espera a que haya sitio, y eso marca el ritmo del bucle
+                linea.write(bloque, 0, bloque.length);
             }
+        } catch (LineUnavailableException | IllegalArgumentException e) {
+            System.err.println("Audio no disponible, se juega en silencio: " + e);
+            sinTarjeta = true;
+            silenciado = true;
         }
     }
 
     public void alOcurrir(Evento evento) {
-        hiloDeAudio.execute(() -> atender(evento));
+        switch (evento) {
+            case Evento.PartidaIniciada e -> sonarSolo(Efecto.INICIO);
+            case Evento.Salto e -> sonar(Efecto.SALTO, 0);
+            // El tono sube con la racha
+            case Evento.Combo e -> sonar(Efecto.COMBO, Math.min(e.racha() - 3, 12));
+            case Evento.TiempoExtra e -> sonar(Efecto.RELOJ, 0);
+            case Evento.CuentaAtras e -> sonar(Efecto.CUENTA_ATRAS, e.segundos() <= 3 ? 7 : 0);
+            case Evento.CruceCompletado e -> sonar(Efecto.MONEDA, 0);
+            case Evento.NivelSuperado e -> sonar(Efecto.SUBIDA_DE_NIVEL, 0);
+            case Evento.VidaPerdida e -> sonarSolo(
+                    e.causa() == Evento.Causa.ATROPELLO ? Efecto.CHOQUE : Efecto.TIEMPO_AGOTADO);
+            case Evento.FinPartida e -> sonarSolo(e.nuevoRecord() ? Efecto.VICTORIA : Efecto.DERROTA);
+            case Evento.Pausa e -> sonarSolo(Efecto.PAUSA);
+            case Evento.Reanudacion e -> sonarSolo(Efecto.PAUSA);
+            case Evento.PartidaAbandonada e -> { }
+        }
     }
 
-    private void atender(Evento evento) {
-        switch (evento) {
-            case Evento.Salto e -> reproducir(Efecto.SALTAR);
-            case Evento.QuedaPocoTiempo e -> reproducir(Efecto.LIMITE);
-            case Evento.CruceCompletado e -> detener(Efecto.LIMITE);
-            case Evento.NivelSuperado e -> {
-                detener(Efecto.LIMITE);
-                reproducir(Efecto.GANAR);
-            }
-            case Evento.VidaPerdida e -> {
-                detener(Efecto.LIMITE);
-                reproducir(Efecto.APLASTADA);
-            }
-            case Evento.PartidaIniciada e -> { }
-            case Evento.Combo e -> { }
-            case Evento.PartidaAbandonada e -> { }
-            case Evento.TiempoExtra e -> detener(Efecto.LIMITE);
-            case Evento.FinPartida e -> reproducir(Efecto.PERDER);
-            case Evento.Pausa e -> {
-                Clip limite = clips.get(Efecto.LIMITE);
-                avisoEnPausa = limite != null && limite.isRunning();
-                detener(Efecto.LIMITE);
-            }
-            case Evento.Reanudacion e -> {
-                if (avisoEnPausa && !silenciado) {
-                    clips.get(Efecto.LIMITE).start();
-                }
-            }
-        }
+    public boolean silenciado() {
+        return silenciado;
     }
 
     public void alternarSilencio() {
-        hiloDeAudio.execute(() -> {
-            silenciado = !silenciado;
-            if (silenciado) {
-                clips.values().forEach(Clip::stop);
-            }
-        });
-    }
-
-    private void reproducir(Efecto efecto) {
-        Clip clip = clips.get(efecto);
-        if (clip != null && !silenciado) {
-            clip.stop();
-            clip.setFramePosition(0);
-            clip.start();
+        if (sinTarjeta) {
+            return;
+        }
+        silenciado = !silenciado;
+        if (silenciado) {
+            ordenes.add(Mezclador::callar);
+        } else {
+            sonar(Efecto.MONEDA, 0);
         }
     }
 
-    private void detener(Efecto efecto) {
-        Clip clip = clips.get(efecto);
-        if (clip != null) {
-            clip.stop();
+    private void sonarSolo(Efecto efecto) {
+        if (!silenciado) {
+            ordenes.add(Mezclador::callar);
+            sonar(efecto, 0);
+        }
+    }
+
+    private void sonar(Efecto efecto, int semitonos) {
+        if (!silenciado) {
+            double tono = Math.pow(2, semitonos / 12.0);
+            ordenes.add(mezclador -> mezclador.anadir(efecto, tono));
         }
     }
 }

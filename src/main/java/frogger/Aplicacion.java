@@ -31,7 +31,7 @@ final class Aplicacion {
 
     Aplicacion(TablaRecords tabla) {
         this.tabla = tabla;
-        this.renderizador = new Renderizador(tabla);
+        this.renderizador = new Renderizador(tabla, sonidos::silenciado);
         RandomGenerator azar = RandomGenerator.getDefault();
         this.juego = new Juego(tabla.mejor(), numero -> Nivel.crear(numero, azar), azar, this::alOcurrir);
     }

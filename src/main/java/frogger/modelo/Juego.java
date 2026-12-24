@@ -40,6 +40,7 @@ public final class Juego {
     private int cruces;
     private int puntos;
     private int record;
+    private boolean nuevoRecord;
     private Casilla relojExtra;
     private int racha;
     private double desdeElUltimoAvance;
@@ -77,6 +78,7 @@ public final class Juego {
         }
         puntos = 0;
         vidas = VIDAS_INICIALES;
+        nuevoRecord = false;
         crucesTotales = 0;
         saltos = 0;
         mejorCombo = 0;
@@ -170,8 +172,9 @@ public final class Juego {
 
         double antes = tiempoRestante;
         tiempoRestante = Math.max(0, tiempoRestante - segundos);
-        if (antes > SEGUNDOS_DE_AVISO && tiempoRestante <= SEGUNDOS_DE_AVISO) {
-            oyente.accept(new Evento.QuedaPocoTiempo());
+        int quedan = (int) Math.ceil(tiempoRestante);
+        if (quedan > 0 && quedan <= SEGUNDOS_DE_AVISO && quedan < Math.ceil(antes)) {
+            oyente.accept(new Evento.CuentaAtras(quedan));
         }
 
         if (rana.chocaEn(nivel)) {
@@ -256,7 +259,7 @@ public final class Juego {
             fase = Fase.JUGANDO;
         } else {
             fase = Fase.FIN;
-            oyente.accept(new Evento.FinPartida());
+            oyente.accept(new Evento.FinPartida(nuevoRecord));
         }
     }
 
@@ -286,6 +289,7 @@ public final class Juego {
         puntos += cantidad;
         if (puntos > record) {
             record = puntos;
+            nuevoRecord = true;
         }
     }
 

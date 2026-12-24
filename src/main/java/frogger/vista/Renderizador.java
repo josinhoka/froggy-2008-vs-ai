@@ -16,6 +16,7 @@ import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.util.function.BooleanSupplier;
 
 /** Dibuja el estado del juego sin modificarlo y mantiene los efectos visuales. */
 public final class Renderizador {
@@ -25,13 +26,15 @@ public final class Renderizador {
     private static final int DISTANCIA_DE_FRENADO = 170;
 
     private final TablaRecords tabla;
+    private final BooleanSupplier silenciado;
     private final Escenario escenario = new Escenario();
     private final Particulas particulas = new Particulas();
     private final TextosFlotantes textos = new TextosFlotantes();
     private double reloj;
 
-    public Renderizador(TablaRecords tabla) {
+    public Renderizador(TablaRecords tabla, BooleanSupplier silenciado) {
         this.tabla = tabla;
+        this.silenciado = silenciado;
     }
 
     /** Avanza las animaciones, que no afectan a las reglas del juego. */
@@ -55,7 +58,7 @@ public final class Renderizador {
         dibujarTablero(tablero, juego);
         tablero.dispose();
 
-        Marcador.dibujar(g, juego, reloj);
+        Marcador.dibujar(g, juego, reloj, silenciado.getAsBoolean());
         switch (juego.fase()) {
             case INICIO -> Pantallas.inicio(g, tabla, reloj);
             case PAUSA -> Pantallas.pausa(g);

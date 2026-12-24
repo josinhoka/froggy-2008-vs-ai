@@ -22,11 +22,12 @@ public sealed interface Evento {
 
     record VidaPerdida(Causa causa, double x, double y) implements Evento { }
 
-    record QuedaPocoTiempo() implements Evento { }
+    /** Se emite en cada uno de los últimos segundos. */
+    record CuentaAtras(int segundos) implements Evento { }
 
     record PartidaIniciada() implements Evento { }
 
-    record FinPartida() implements Evento { }
+    record FinPartida(boolean nuevoRecord) implements Evento { }
 
     /** El jugador sale al inicio desde la pausa. */
     record PartidaAbandonada() implements Evento { }

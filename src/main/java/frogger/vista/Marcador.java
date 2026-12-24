@@ -1,6 +1,7 @@
 package frogger.vista;
 
 import frogger.modelo.Juego;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
@@ -17,7 +18,7 @@ final class Marcador {
     private Marcador() {
     }
 
-    static void dibujar(Graphics2D g, Juego juego, double reloj) {
+    static void dibujar(Graphics2D g, Juego juego, double reloj, boolean silenciado) {
         int ancho = Renderizador.ANCHO;
         barra(g, 0, ALTO_CABECERA);
         FuentePixel.escribir(g, "PUNTOS", MARGEN, 10, 1.5, Paleta.GRIS);
@@ -38,6 +39,7 @@ final class Marcador {
             }
         }
         tiempo(g, juego, y, reloj);
+        altavoz(g, 396, y + 22, silenciado);
         for (int i = 0; i < Juego.CRUCES_POR_NIVEL; i++) {
             nenufar(g, ancho - MARGEN - 14 - (Juego.CRUCES_POR_NIVEL - 1 - i) * 32, y + 22, i < juego.cruces());
         }
@@ -67,6 +69,20 @@ final class Marcador {
         }
         FuentePixel.escribir(g, "%02d".formatted((int) Math.ceil(juego.tiempoRestante())),
                 X_BARRA + ANCHO_BARRA + 10, y + 13, 2.5, color);
+    }
+
+    private static void altavoz(Graphics2D g, int x, int y, boolean silenciado) {
+        g.setColor(silenciado ? Paleta.ROJO : Paleta.GRIS);
+        g.fillRect(x - 8, y - 3, 5, 6);
+        g.fillPolygon(new int[] {x - 3, x + 2, x + 2, x - 3}, new int[] {y - 3, y - 8, y + 8, y + 3}, 4);
+        g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        if (silenciado) {
+            g.drawLine(x + 6, y - 3, x + 12, y + 3);
+            g.drawLine(x + 12, y - 3, x + 6, y + 3);
+        } else {
+            g.drawArc(x + 1, y - 4, 7, 8, -60, 120);
+            g.drawArc(x + 2, y - 7, 11, 14, -60, 120);
+        }
     }
 
     private static void nenufar(Graphics2D g, int x, int y, boolean conseguido) {

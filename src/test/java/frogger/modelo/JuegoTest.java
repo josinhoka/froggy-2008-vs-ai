@@ -59,12 +59,12 @@ class JuegoTest {
     }
 
     @Test
-    void avisaUnaVezYPierdeUnaVidaAlAgotarseElTiempo() {
+    void cuentaAtrasYPierdeUnaVidaAlAgotarseElTiempo() {
         juego.empezar();
         avanzar(juego.nivel().segundos() + 0.1);
         assertEquals(Fase.VIDA_PERDIDA, juego.fase());
         assertEquals(Juego.VIDAS_INICIALES - 1, juego.vidas());
-        assertEquals(1, veces(Evento.QuedaPocoTiempo.class));
+        assertEquals(Juego.SEGUNDOS_DE_AVISO, veces(Evento.CuentaAtras.class));
     }
 
     @Test
