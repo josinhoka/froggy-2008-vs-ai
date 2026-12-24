@@ -1,10 +1,17 @@
 # Froggy: 2008 vs IA
 
-El clásico juego de la rana que cruza la carretera, en dos versiones: mi práctica universitaria de 2008 y su modernización con un agente de IA (Claude Code). Los sprites y los sonidos son los mismos en ambas.
+El clásico juego de la rana que cruza la carretera, en tres etapas: mi práctica universitaria de 2008 y dos evoluciones hechas con un agente de IA (Claude Code).
 
-| 2008 (`main`) | 2026 (`modernizacion-ia`) |
+| 2008 | Modernización | Salto audiovisual |
+|:---:|:---:|:---:|
+| [`main`](../../tree/main) | [`modernizacion-ia`](../../tree/modernizacion-ia) | `modernizacion-ia-audiovisual` |
+| ![Versión de 2008](docs/version-2008.png) | ![Versión modernizada](docs/version-2026.png) | ![Versión audiovisual](docs/audiovisual-juego.png) |
+
+En esta rama no hay ningún recurso externo: los gráficos, la tipografía y el sonido se generan por código.
+
+| Inicio | Fin de partida |
 |:---:|:---:|
-| ![Versión de 2008](docs/version-2008.png) | ![Versión de 2026](docs/version-2026.png) |
+| ![Pantalla de inicio](docs/audiovisual-inicio.png) | ![Fin de partida](docs/audiovisual-fin.png) |
 
 ## Jugar
 
@@ -20,57 +27,73 @@ Solo necesitas un JDK 21 o posterior. La primera vez se descarga Maven automáti
 | Flechas o WASD | Saltar |
 | Enter o Espacio | Empezar o continuar |
 | P o Esc | Pausa |
-| M | Silenciar |
+| M | Activar o silenciar el sonido |
 | Q | Volver al inicio, desde la pausa o el final |
 
-Para subir de nivel hay que cruzar 3 veces. Cada fila nueva da 10 puntos, cada cruce 100 más 5 por segundo sobrante, y cada nivel 250 multiplicados por su número.
+### Puntuación
+
+| Acción | Puntos |
+|--------|--------|
+| Avanzar a una fila nueva | 10 |
+| Combo: 3 o más avances seguidos | De 10 en adelante, 5 más por cada avance |
+| Recoger un reloj | 50, y 5 segundos extra |
+| Cruzar | 100, más 5 por segundo restante |
+| Superar un nivel (3 cruces) | 250 por el número de nivel |
 
 ## Comparativa
 
 ### Juego
 
-| | 2008 | 2026 |
-|---|---|---|
-| Objetivo | Cruzar una vez | Superar niveles y batir el récord |
-| Dificultad | 5 coches fijos | De 4 a 8 carriles, con más velocidad, más coches y menos tiempo en cada nivel |
-| Vidas | 1 | 3 |
-| Puntuación | No | Sí, con récord guardado en `~/.froggy/record.txt` |
-| Pantallas | Empieza directamente; para repetir hay que reabrirlo | Inicio, pausa, nivel superado y fin, con opción de repetir |
-| Pausa | No | Manual y automática al cambiar de ventana |
-| Información en pantalla | Tiempo | Puntos, nivel, récord, vidas, tiempo y cruces |
-| Movimiento | La rana cambia de posición de golpe | Salto animado y sprite orientado |
-| Ventana | Tamaño fijo | Escalable |
+| | 2008 | Modernización | Audiovisual |
+|---|---|---|---|
+| Objetivo | Cruzar una vez | Niveles y récord | Niveles, combos y tabla de récords |
+| Dificultad | 5 coches fijos | De 4 a 8 carriles, cada vez más rápidos | Igual, con vehículos de distinta longitud |
+| Vidas | 1 | 3 | 3 |
+| Récords | No | La mejor puntuación | Las 5 mejores, con nivel y fecha |
+| Tiempo extra | No | No | Relojes en el tablero |
+| Fin de partida | Un cartel | Puntos y opción de repetir | Resumen con estadísticas |
+
+### Imagen y sonido
+
+| | 2008 | Modernización | Audiovisual |
+|---|---|---|---|
+| Vehículos | 2 GIF | Los mismos GIF | Deportivos, berlinas, taxis y camiones vectoriales, con faros y luces de freno |
+| Escenario | 1 GIF | Recortes del mismo GIF | Asfalto con textura, bordillos con relieve y estanque animado |
+| Efectos | No | Salto animado | Partículas, sacudida de pantalla y textos flotantes |
+| Tipografía | Del sistema | Del sistema | De puntos, definida en código |
+| Sonido | 5 WAV | Los mismos WAV | Sintetizador de 8 bits en tiempo real |
+| Archivos de imagen y sonido | 12 | 12 | 0 |
 
 ### Código
 
-| | 2008 | 2026 |
-|---|---|---|
-| Java | 1.6 | 21 (records, enums, `switch` con flechas) |
-| Arquitectura | `Juego` reúne ventana, teclado, reglas, dibujo y audio | Modelo sin Swing, separado de vista, entrada, sonido y datos |
-| Coches | Un hilo por coche | Datos que avanza un único bucle |
-| Concurrencia | Los hilos de los coches y el de Swing comparten posiciones sin sincronizar | Juego y dibujo en el hilo de Swing; el audio, en el suyo |
-| Colisiones | Las detecta cada coche mediante eventos y pueden repetirse en un mismo atropello | Se comprueban una vez por paso y cuestan una sola vida |
-| Velocidad | Depende de la precisión de `sleep(40)` | Paso fijo de 1/120 s según el tiempo real |
-| Dibujo | `paint(getGraphics())`, fuera del repintado de Swing | `paintComponent` con el doble búfer de Swing |
-| Audio | `java.applet.AudioClip`, eliminado en Java 26 | `javax.sound.sampled` |
-| Eventos | `PosicionXEvent` y `PosicionXListener` | Un enum `Evento` y un `Consumer` |
-| Compilación | Manual | Maven Wrapper |
-| Pruebas | Ninguna | 29 con JUnit 5; una comprueba que los niveles se pueden superar |
+| | 2008 | Modernización | Audiovisual |
+|---|---|---|---|
+| Java | 1.6 | 21 | 21, con interfaces selladas y patrones de registro |
+| Arquitectura | `Juego` lo reúne casi todo | Modelo separado de vista, entrada, sonido y datos | La misma, ampliada |
+| Coches | Un hilo por coche | Datos que avanza un único bucle | Igual |
+| Velocidad | Depende de `sleep(40)` | Paso fijo de 1/120 s | Igual |
+| Dibujo | `paint(getGraphics())` | `paintComponent` con doble búfer | Igual, con el fondo guardado a la resolución de la pantalla |
+| Eventos | `PosicionXEvent` y `PosicionXListener` | Un enum | Registros con puntos y posición |
+| Pruebas | Ninguna | 29 | 41 |
 
-## Arquitectura
+## Cómo funciona
 
 ```
 frogger
 ├── Main, Aplicacion   arranque y conexión de las piezas
 ├── BucleJuego         bucle de paso fijo
-├── modelo             reglas, niveles, rana y coches (sin Swing)
-├── vista              sprites, escenario y dibujo
+├── modelo             reglas, niveles, rana y vehículos (sin Swing)
+├── vista              dibujo, partículas, textos y pantallas
 ├── entrada            teclado
-├── sonido             reproducción de los WAV
-└── datos              récord en disco
+├── sonido             sintetizador y partituras
+└── datos              tabla de récords
 ```
 
-El teclado da órdenes al modelo, el bucle lo hace avanzar y la vista lo lee para dibujarlo. El modelo solo se comunica hacia fuera emitiendo eventos, por eso se puede probar sin abrir una ventana.
+El modelo no sabe nada de la vista ni del audio: emite eventos como `Combo` o `VidaPerdida`, y cada parte reacciona a su manera. Un atropello, por ejemplo, lanza a la vez partículas, un texto y un sonido.
+
+- **Gráficos:** el suelo se pinta una vez por nivel; los vehículos, la rana y el agua se redibujan en cada fotograma. En el equipo de desarrollo se midieron unos 63 FPS en la ventana real.
+- **Sonido:** cada efecto es una partitura de ondas cuadradas, triangulares o ruido (`Efecto.java`). Un hilo propio mezcla las voces en bloques de 10 ms. Sin tarjeta de sonido, el juego sigue en silencio.
+- **Récords:** se guardan en `~/.froggy/records.txt`. Si existe el récord de la versión anterior, se incorpora a la tabla.
 
 ## Desarrollo
 
@@ -80,4 +103,4 @@ El teclado da órdenes al modelo, el bucle lo hace avanzar y la vista lo lee par
 
 En Windows, `mvnw.cmd verify`. Si la descarga falla con un error `PKIX`, probablemente un antivirus inspecciona el tráfico HTTPS; define antes `MAVEN_OPTS=-Djavax.net.ssl.trustStoreType=Windows-ROOT`, como hace `jugar.cmd`.
 
-El código original está intacto en la rama [`main`](../../tree/main), y el historial de esta rama muestra la transformación paso a paso.
+El código original está intacto en `main`, y el historial muestra la transformación paso a paso.
